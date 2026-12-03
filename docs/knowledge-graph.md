@@ -19,8 +19,8 @@ remembered to update — staleness here is a red build.
 | of those, operator-facing (not test-only) | 158 |
 | missing from `docs/Configuration.md` | 18 |
 | **mentioned in no document at all** | **0** |
-| test files declaring xUnit facts | 865 |
-| declared facts | 5770 |
+| test files declaring xUnit facts | 866 |
+| declared facts | 5773 |
 | workflows | 72 |
 
 ## Namespaces cert-gate selects

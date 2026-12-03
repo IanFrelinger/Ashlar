@@ -20,8 +20,8 @@
     "operator_facing_config_variables": 158,
     "operator_vars_missing_from_configuration_reference": 18,
     "operator_vars_absent_from_all_documentation": 0,
-    "test_files_declaring_facts": 865,
-    "declared_facts": 5770,
+    "test_files_declaring_facts": 866,
+    "declared_facts": 5773,
     "workflows": 72
   },
   "operator_vars_missing_from_configuration_reference": [
@@ -5238,6 +5238,13 @@
     },
     {
       "file": "src/Ashlar.Tests.Infrastructure/Tests/Certification/AutonomyLedgerScanTests.cs",
+      "project": "Ashlar.Tests.Infrastructure",
+      "namespace": "Ashlar.Tests.Infrastructure.Tests.Certification",
+      "declared_facts": 3,
+      "in_cert_gate_filter": true
+    },
+    {
+      "file": "src/Ashlar.Tests.Infrastructure/Tests/Certification/CandidateSourceWrapperTests.cs",
       "project": "Ashlar.Tests.Infrastructure",
       "namespace": "Ashlar.Tests.Infrastructure.Tests.Certification",
       "declared_facts": 3,
