@@ -1,3 +1,6 @@
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 namespace Ashlar.Infrastructure.Certification;
 
 /// <summary>
@@ -39,39 +42,54 @@ internal sealed class CertAuditContext : Ashlar.Core.Domain.Execution.IExecution
     /// <summary>Line count the audit-context insertion additionally shifts post-namespace-brace lines by.</summary>
     public static int AuditContextLineCount { get; } = CountLines(AuditContext);
 
+    private const string DomainBrickAlias = "using DomainBrick = Ashlar.Core.Domain.Bricks.Brick;";
+
+    private static CompilationUnitSyntax Parse(string sourceCode) =>
+        SyntaxFactory.ParseCompilationUnit(sourceCode);
+
+    private static BaseNamespaceDeclarationSyntax? FirstNamespace(CompilationUnitSyntax root) =>
+        root.Members.OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+
     /// <summary>Wraps candidate source exactly as every certification-path compile does.</summary>
     public static string Wrap(string sourceCode)
     {
-        var namespaceIndex = sourceCode.IndexOf("namespace ", StringComparison.Ordinal);
-        if (namespaceIndex < 0)
-            return SystemUsings + sourceCode;
+        var root = Parse(sourceCode);
+        // Existing bricks may be self-contained. Suppress only the identical top-level
+        // alias in the generated preamble, not any candidate text. Preserve its newlines
+        // so every candidate coordinate is unchanged. Conflicting aliases still fail.
+        var alreadyImportsAlias = root.Usings.Any(u =>
+            u.Alias?.Name.Identifier.ValueText == "DomainBrick" &&
+            u.Name?.ToString() == "Ashlar.Core.Domain.Bricks.Brick" &&
+            u.GlobalKeyword.RawKind == 0);
+        var preamble = alreadyImportsAlias
+            ? SystemUsings.Replace(DomainBrickAlias, string.Empty, StringComparison.Ordinal)
+            : SystemUsings;
 
-        var braceIndex = sourceCode.IndexOf('{', namespaceIndex);
-        if (braceIndex < 0)
-            return SystemUsings + sourceCode;
-
-        return SystemUsings + sourceCode.Insert(braceIndex + 1, AuditContext);
+        return FirstNamespace(root) switch
+        {
+            NamespaceDeclarationSyntax n when !n.OpenBraceToken.IsMissing =>
+                preamble + sourceCode.Insert(n.OpenBraceToken.Span.End, AuditContext),
+            FileScopedNamespaceDeclarationSyntax n when !n.SemicolonToken.IsMissing =>
+                preamble + sourceCode + AuditContext,
+            _ => preamble + sourceCode
+        };
     }
 
-    /// <summary>
-    /// Maps a 1-based line number in the wrapped text back to the candidate's own coordinates,
-    /// so analyzer feedback points at lines the proposer actually wrote. Lines inside the
-    /// injected preamble/audit block map to line 0 ("not in candidate source").
-    /// </summary>
+    /// <summary>Maps a wrapped diagnostic line back to the original candidate.</summary>
     public static int MapToCandidateLine(string sourceCode, int wrappedLine)
     {
         var afterPreamble = wrappedLine - PreambleLineCount;
         if (afterPreamble <= 0)
             return 0;
 
-        var namespaceIndex = sourceCode.IndexOf("namespace ", StringComparison.Ordinal);
-        var braceIndex = namespaceIndex < 0 ? -1 : sourceCode.IndexOf('{', namespaceIndex);
-        if (braceIndex < 0)
+        var ns = FirstNamespace(Parse(sourceCode));
+        if (ns is FileScopedNamespaceDeclarationSyntax)
+            return afterPreamble <= CountLines(sourceCode) + (sourceCode.EndsWith('\n') ? 0 : 1)
+                ? afterPreamble : 0;
+        if (ns is not NamespaceDeclarationSyntax block || block.OpenBraceToken.IsMissing)
             return afterPreamble;
 
-        // The audit context is inserted immediately after the namespace brace; every wrapped
-        // line beyond that point carries both offsets.
-        var braceLine = CountLines(sourceCode.Substring(0, braceIndex + 1));
+        var braceLine = CountLines(sourceCode.Substring(0, block.OpenBraceToken.Span.End));
         if (afterPreamble <= braceLine)
             return afterPreamble;
 
