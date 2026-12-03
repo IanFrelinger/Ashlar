@@ -1,0 +1,73 @@
+name: Windows rollback rehearsal packages
+on:
+  push:
+    branches: [validation/windows-rollback-d57407d]
+    paths: [".github/workflows/windows-rollback-rehearsal.yml"]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: candidate
+            sha: d57407dceffb92710c1ff27d1a75b25e6c662155
+          - role: base
+            sha: 1a1181ce5e6ce3eb74945aedd04f0339651cebbb
+    env:
+      EXPECTED_SHA: ${{ matrix.sha }}
+      EXPECTED_PARENT: 1a1181ce5e6ce3eb74945aedd04f0339651cebbb
+      BUILD_ROLE: ${{ matrix.role }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.403
+      - name: Verify checkout and package runnable API
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:EXPECTED_SHA) { throw 'HEAD mismatch' }
+          if ($env:BUILD_ROLE -eq 'candidate') {
+            $parent = (git rev-parse 'HEAD^').Trim()
+            if ($LASTEXITCODE -ne 0 -or $parent -cne $env:EXPECTED_PARENT) { throw 'Parent mismatch' }
+          }
+          $tree = (git rev-parse 'HEAD^{tree}').Trim()
+          $sdk = (dotnet --version).Trim()
+          $out = Join-Path $env:RUNNER_TEMP 'api'
+          $handoff = Join-Path $env:RUNNER_TEMP 'handoff'
+          New-Item -ItemType Directory -Path $handoff | Out-Null
+          dotnet publish application/src/Ashlar.API/Ashlar.API.csproj -f net10.0 -c Release --no-self-contained -p:UseAppHost=false -o $out
+          if ($LASTEXITCODE -ne 0) { throw "Publish failed: $LASTEXITCODE" }
+          foreach ($file in 'Ashlar.API.dll','Ashlar.API.runtimeconfig.json','Ashlar.API.deps.json') {
+            if (!(Test-Path -LiteralPath (Join-Path $out $file) -PathType Leaf)) { throw "Missing: $file" }
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Join-Path $handoff ("ashlar-api-windows-" + $env:BUILD_ROLE + ".zip")
+          [IO.Compression.ZipFile]::CreateFromDirectory($out, $zip)
+          [ordered]@{
+            role = $env:BUILD_ROLE
+            sourceSha = $head
+            tree = $tree
+            sdk = $sdk
+            workflowSha = $env:GITHUB_SHA
+            workflowRunId = $env:GITHUB_RUN_ID
+            artifact = [IO.Path]::GetFileName($zip)
+            sha256 = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $handoff 'manifest.json') -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashlar-api-windows-${{ matrix.role }}-${{ matrix.sha }}
+          path: ${{ runner.temp }}/handoff/*
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
