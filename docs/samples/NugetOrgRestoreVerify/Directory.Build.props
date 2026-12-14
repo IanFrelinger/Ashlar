@@ -1,5 +1,5 @@
 <Project>
   <ItemGroup>
-    <PackageReference Include="System.Text.Encodings.Web" Version="10.0.12" />
+    <PackageReference Include="System.Text.Encodings.Web" Version="10.0.16" />
   </ItemGroup>
 </Project>
