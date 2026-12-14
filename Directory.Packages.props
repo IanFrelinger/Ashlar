@@ -32,10 +32,10 @@
   </ItemGroup>
   <!-- System Packages -->
   <ItemGroup>
-    <PackageVersion Include="System.Text.Encodings.Web" Version="10.0.12" />
+    <PackageVersion Include="System.Text.Encodings.Web" Version="10.0.16" />
     <!-- Override transitive 4.3.0 (NU1903 / GHSA-cmhx-cq75-c4mj). -->
     <PackageVersion Include="System.Text.RegularExpressions" Version="4.3.1" />
-    <PackageVersion Include="System.Text.Json" Version="10.0.12" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="System.Xml.XmlDocument" Version="4.3.0" />
     <PackageVersion Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
     <PackageVersion Include="System.Reactive" Version="6.0.1" />
