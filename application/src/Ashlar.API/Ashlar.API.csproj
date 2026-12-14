@@ -38,6 +38,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="A2A.AspNetCore" />
     <PackageReference Include="MediatR" />
     <!-- Local GGUF inference opt-in. Ashlar.Infrastructure marks this backend PrivateAssets=all so
          that no consumer inherits its four colliding CPU-variant native sets, which means every

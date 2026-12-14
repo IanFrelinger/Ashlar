@@ -21,6 +21,7 @@
   <!-- The conformance base suite ships [Fact]s that derived test projects inherit;
        xunit is a library dependency here, not a test-runner dependency. -->
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     <PackageReference Include="xunit" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
