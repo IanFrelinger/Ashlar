@@ -21,12 +21,14 @@ namespace Ashlar.Tests.Kernel;
 /// compared: the loaders pass it through and it is not a contract.</para>
 ///
 /// <para><c>YamlCompat/reviewed-differences.json</c> holds every case where 18.1.2 differs. Any other
-/// difference fails, and so does one of these going away. For the loaders they come to two:</para>
+/// difference fails, and so does one of these going away. For the loaders they come to three:</para>
 /// <list type="bullet">
 /// <item>An empty, <c>~</c> or <c>null</c> key in a flow-sequence pair (<c>[a, : b]</c>) under a key the
 /// manifest loader ignores was accepted and is now refused.</item>
 /// <item>A literal block whose first line is blank but indented like its text was refused and now
 /// parses, as the YAML specification has it. The value starts with that blank line.</item>
+/// <item>An empty pair in a flow mapping after a quoted value or a nested collection
+/// (<c>{a: "m", : }</c>) was refused and now parses, as it already did after a plain value.</item>
 /// </list>
 /// <para>The rest is <see cref="YamlStream"/> only: it now loads empty nested keys and limits nesting.</para>
 ///
@@ -263,6 +265,17 @@ public sealed class YamlParserCompatibilityTests
             ["tilde key in a flow pair, under an ignored key"] = ValidManifest + "x: [a, ~: b]\n",
             ["null key in a flow pair, under an ignored key"] = ValidManifest + "x: [a, null: b]\n",
             ["empty key in a flow mapping, under an ignored key"] = ValidManifest + "x: {: b}\n",
+            ["empty pair after a quoted value in a flow mapping"] = "{a: \"m\", : }\n",
+            ["empty pair after a quoted value, under an ignored key"] = ValidManifest + "x: {a: \"m\", : }\n",
+            ["empty pair after a single-quoted value, under an ignored key"] = ValidManifest + "x: {a: 'm', : }\n",
+            ["empty pair after a plain value, under an ignored key"] = ValidManifest + "x: {a: m, : }\n",
+            ["empty pair after a sequence, under an ignored key"] = ValidManifest + "x: {a: [m], : }\n",
+            ["empty pair after a mapping, under an ignored key"] = ValidManifest + "x: {a: {b: m}, : }\n",
+            ["empty key with a value after a quoted value, under an ignored key"] = ValidManifest + "x: {a: \"m\", : b}\n",
+            ["manifest, empty pair after a quoted value"] = With(ValidManifest, "    model:\n      provider: ollama\n      id: llama3", "    model: {provider: ollama, id: \"llama3\", : }"),
+            ["policy, empty pair after a quoted value"] = With(ValidPolicy, "  budget:\n    extensions: 3\n    window: 24h", "  budget: {extensions: 3, window: \"24h\", : }"),
+            ["policy, empty pair after a quoted clearance"] = ValidPolicy + "clearances:\n  agents: {a: \"Secret\", : }\n",
+            ["policy, empty pair after a plain clearance"] = ValidPolicy + "clearances:\n  agents: {a: Secret, : }\n",
             ["empty key in a block mapping, under an ignored key"] = ValidManifest + "x:\n  : b\n",
             ["flow key across lines"] = "[a\n]: b\n",
             ["flow key across lines, under an ignored key"] = ValidManifest + "x: {[a,\n  b]: c}\n",

@@ -23,10 +23,12 @@ the version on nuget.org, which is why it trails `VERSION` between releases rath
   (CVE-2026-142212): a self-referencing mapping key could end the process in `YamlStream.Load`.
   Ashlar's own loaders do not call `YamlStream`; only tests do. Restore now fails with NU1903 on
   the old version.
-- Two differences in how policies and manifests load were found. A manifest with an empty, `~` or
+- Three differences in how policies and manifests load were found. A manifest with an empty, `~` or
   `null` key in a flow-sequence pair (`x: [a, : b]`) under an unknown key is now refused. A literal
   block (`|`) whose first line is blank but indented like its text is valid YAML and now parses
-  instead of being refused; the usual validation still applies. The parser's own wording inside "could not be parsed" refusals also changed.
+  instead of being refused. So does an empty pair in a flow mapping after a quoted value or a nested
+  collection (`{a: "m", : }`). The usual validation still applies to both. The parser's own wording
+  inside "could not be parsed" refusals also changed.
 - `YamlParserCompatibilityTests` holds the pinned version to results recorded on 13.7.1.
 
 ### Fixed — untrusted text on the operator's terminal (#492)
