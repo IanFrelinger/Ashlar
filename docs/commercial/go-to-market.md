@@ -4,7 +4,7 @@ How Ashlar is positioned, priced and distributed. The open-versus-paid boundary 
 [`LICENSING.md`](../../LICENSING.md) and [`docs/OpenCoreBoundary.md`](../OpenCoreBoundary.md); this page does not
 change it. Public copy follows [`docs/marketing/claims-cheat-sheet.md`](../marketing/claims-cheat-sheet.md).
 
-The offer, pricing and delivery decisions below are planning decisions. **Autonomy and design-partner marketing/pilot remain on HOLD** under the [dogfood scorecard](../dogfood-scorecard.md) until its criteria are met or the owner explicitly revises the hold. D1–D10 do not record a waiver. Internal read-only prototype work and evidence-pack evaluation are separate gates; neither establishes readiness for a pilot, autonomy claims, customer adoption or regulatory compliance.
+The offer, pricing and delivery decisions below are planning decisions. **Autonomy and design-partner marketing/pilot remain on HOLD** under the [dogfood scorecard](../dogfood-scorecard.md) until its criteria are met or the owner explicitly revises the hold. D1–D11 do not record a waiver. Internal read-only prototype work and evidence-pack evaluation are separate gates; neither establishes readiness for a pilot, autonomy claims, customer adoption or regulatory compliance.
 
 ## Decisions log (added 2026-10-25)
 
@@ -28,3 +28,4 @@ security incidents.
 | 2026-10-25 | D8 decision queue and pipeline (owner-delegated default) | The go-to-market decision queue, pipeline and customer names live in a private repository (`ashlar-gtm`, created by the owner), never in this public repository. Public GitHub Discussions are for community only. |
 | 2026-10-25 | D9 token-savings claims (owner-delegated default) | No token-savings percentages in public copy until a live token benchmark is published in this repository. The benchmark's method and result are published whatever the result. |
 | 2026-10-25 | D10 design-partner delivery (owner-delegated default) | Async-first, in a shared thread or document, with one 45-minute kickoff call. At most 3 design partners at a time. An agent drafts each scope; the owner approves it. |
+| 2026-12-22 | D11 price list (owner decision; replaces the prices in D2 and the "at most 3 at a time" in D2 and D10) | Community $0. Pro $1,500 per org per year, by card. Team $9,000 per org per year. Design Partner $4,000 per 90 days, one at a time, credited in full against a first Team year. Enterprise and any plan hosted by Ashlar have no published price until they can be delivered. Pricing stays flat per organisation, for software the customer hosts. The design-partner HOLD above is unchanged. |
