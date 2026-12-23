@@ -17,6 +17,18 @@ the version on nuget.org, which is why it trails `VERSION` between releases rath
 
 ## [Unreleased]
 
+### Security — YamlDotNet 18.1.2
+
+- Update `YamlDotNet` from 13.7.1 to 18.1.2, the first version patched for GHSA-r5w3-c3gf-w53h
+  (CVE-2026-142212): a self-referencing mapping key could end the process in `YamlStream.Load`.
+  Ashlar's own loaders do not call `YamlStream`; only tests do. Restore now fails with NU1903 on
+  the old version.
+- Two differences in how policies and manifests load were found. A manifest with an empty, `~` or
+  `null` key in a flow-sequence pair (`x: [a, : b]`) under an unknown key is now refused. A literal
+  block (`|`) whose first line is blank but indented like its text is valid YAML and now parses
+  instead of being refused; the usual validation still applies. The parser's own wording inside "could not be parsed" refusals also changed.
+- `YamlParserCompatibilityTests` holds the pinned version to results recorded on 13.7.1.
+
 ### Fixed — untrusted text on the operator's terminal (#492)
 
 - `ashlar mesh lan` now prints each peer's name, fingerprint and address through the shared
