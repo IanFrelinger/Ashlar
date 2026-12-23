@@ -20,22 +20,18 @@ namespace Ashlar.Tests.Kernel;
 /// changes a value, or accepts what was refused, fails here by case name. Parser wording is not
 /// compared: the loaders pass it through and it is not a contract.</para>
 ///
-/// <para><c>YamlCompat/reviewed-differences.json</c> holds every case where 18.1.2 differs. Any other
-/// difference fails, and so does one of these going away. For the loaders they come to three:</para>
-/// <list type="bullet">
-/// <item>An empty, <c>~</c> or <c>null</c> key in a flow-sequence pair (<c>[a, : b]</c>) under a key the
-/// manifest loader ignores was accepted and is now refused.</item>
-/// <item>A literal block whose first line is blank but indented like its text was refused and now
-/// parses, as the YAML specification has it. The value starts with that blank line.</item>
-/// <item>Mapping keys that read as null were refused in some forms and now parse: <c>~</c> or <c>null</c>
-/// after <c>?</c> in a flow mapping (<c>{? null : b}</c>) or without a colon (<c>{null}</c>), and an empty pair
-/// right after a quoted value or a non-empty collection (<c>{a: "m", : }</c>). A policy that names an
-/// agent that way (<c>agents: {? null : Secret}</c>) is therefore accepted.</item>
-/// </list>
-/// <para>The rest is <see cref="YamlStream"/> only: it now loads empty nested keys and limits nesting.</para>
+/// <para><c>YamlCompat/reviewed-differences.json</c> holds every case where the result now differs. Any
+/// other difference fails, and so does one of these going away. For the loaders they are all refusals of
+/// documents that were accepted: an empty, <c>~</c> or <c>null</c> key in a flow-sequence pair
+/// (<c>[a, : b]</c>) and an explicit key inside an explicit key, both only under a key the manifest loader
+/// ignores, and <c>{? null : b}</c> where 13.7.1 let it through. Nothing here that the loaders refused is
+/// accepted: 18.1.2 would, and <see cref="YamlGuard"/> keeps those refusals (<c>YamlKeptRefusalTests</c>).</para>
+/// <para>The rest is <see cref="YamlStream"/> only: it reads some literal blocks, empty nested keys and
+/// anchored values it refused before, groups nested explicit keys differently, and limits nesting.</para>
 ///
 /// <para>Every run writes what it observed to <c>yaml-compat-observed.json</c> next to the test
-/// assembly. A new case needs its 13.7.1 result recorded that way, not copied from the current
+/// assembly. A new case needs its 13.7.1 result recorded that way, with the kept-refusal check in
+/// <see cref="YamlGuard"/> taken out so that the old parser alone decides, not copied from the current
 /// version.</para>
 /// </summary>
 public sealed class YamlParserCompatibilityTests
@@ -287,9 +283,20 @@ public sealed class YamlParserCompatibilityTests
             ["policy, agent named null"] = ValidPolicy + "clearances:\n  agents: {null: Secret}\n",
             ["policy, agent named null, explicit key"] = ValidPolicy + "clearances:\n  agents: {? null : Secret}\n",
             ["policy, agent named tilde, explicit key"] = ValidPolicy + "clearances:\n  agents: {? ~ : Secret}\n",
+            ["policy, agent named null, explicit tagged key"] = ValidPolicy + "clearances:\n  agents: {? !!str null : Secret}\n",
+            ["policy, agent named NULL, explicit key"] = ValidPolicy + "clearances:\n  agents: {a: Secret, ? NULL : Secret}\n",
             ["policy, agent named null, explicit key in a block mapping"] = ValidPolicy + "clearances:\n  agents:\n    ? null\n    : Secret\n",
             ["policy, agent named null, no clearance"] = ValidPolicy + "clearances:\n  agents: {a: Secret, null}\n",
             ["policy, agent with an empty name, explicit key"] = ValidPolicy + "clearances:\n  agents: {? : Secret}\n",
+            ["policy, agent named null, explicit key, mapping on its own line"] = ValidPolicy + "clearances:\n  agents:\n    {? null : Secret}\n",
+            ["explicit null key in a flow mapping in a sequence, under an ignored key"] = ValidManifest + "x: [{? null : b}]\n",
+            ["policy, agent named null, colon on the next line"] = ValidPolicy + "clearances:\n  agents: {null # who\n      : Secret}\n",
+            ["policy, anchored agent named null"] = ValidPolicy + "clearances:\n  agents: {&-x null: Secret}\n",
+            ["policy, anchored last value in a flow mapping"] = ValidPolicy + "clearances:\n  agents: {a: &-x Secret}\n",
+            ["policy, anchored value before another in a flow mapping"] = ValidPolicy + "clearances:\n  agents: {a: &-x Secret, b: Public}\n",
+            ["anchored last value in a flow mapping, under an ignored key"] = ValidManifest + "x: {a: &-x b}\n",
+            ["explicit key inside an explicit key, under an ignored key"] = ValidManifest + "x:\n  ? ? a\n    : b\n  : c\n",
+            ["flow mapping with an explicit key as an explicit key, under an ignored key"] = ValidManifest + "x:\n  ? {? a : b}\n  : c\n",
             ["empty key in a block mapping, under an ignored key"] = ValidManifest + "x:\n  : b\n",
             ["flow key across lines"] = "[a\n]: b\n",
             ["flow key across lines, under an ignored key"] = ValidManifest + "x: {[a,\n  b]: c}\n",
@@ -316,6 +323,12 @@ public sealed class YamlParserCompatibilityTests
             ["policy, literal sandbox root, first line blank and indented as the text"] = With(ValidPolicy, "root: /srv/app\n", "root: |-\n    \n    /srv/app\n"),
             ["policy, literal, first line blank, not indented"] = With(ValidPolicy, "window: 24h", "window: |-\n\n      24h"),
             ["policy, folded, first line blank and indented as the text"] = With(ValidPolicy, "root: /srv/app\n", "root: >-\n    \n    /srv/app\n"),
+            ["policy, literal of blank lines only"] = ValidPolicy + "clearances:\n  default: |-\n    \n",
+            ["policy, folded, blank lines only"] = ValidPolicy + "clearances:\n  default: >-\n    \n",
+            ["policy, folded, blank lines only, unindented"] = ValidPolicy + "clearances:\n  default: >-\n\n",
+            ["policy, literal, first line one space"] = With(ValidPolicy, "root: /srv/app\n", "root: |-\n \n    /srv/app\n"),
+            ["policy, literal with an indicator, first line blank and indented as the text"] = With(ValidPolicy, "root: /srv/app\n", "root: |2-\n    \n    /srv/app\n"),
+            ["manifest, literal with an indicator, first line blank and wider than the text"] = With(ValidManifest, "version: 0.4.1", "version: |1\n      \n   0.4.1"),
             ["folded"] = "a: >\n  one\n  two\n\n  three\n    four\nb: 1\n",
             ["folded, strip"] = "a: >-\n  one\n  two\n",
             ["literal, CRLF"] = "a: |\r\n  one\r\n  two\r\nb: 1\r\n",

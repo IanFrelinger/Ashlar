@@ -7,7 +7,7 @@ namespace Ashlar.Manifest;
 /// <summary>
 /// Pre-parse guards both loaders apply before YAML ever reaches the deserializer.
 ///
-/// <para>Four rules, all fail-closed. SIZE: a manifest or policy over 1 MB is rejected —
+/// <para>Five rules, all fail-closed. SIZE: a manifest or policy over 1 MB is rejected —
 /// no honest configuration document is that large, and the cap bounds parser work on
 /// garbage. ALIASES: YAML anchors/aliases are rejected outright, because YamlDotNet
 /// expands them and a small document can be crafted to expand exponentially (the classic
@@ -19,7 +19,8 @@ namespace Ashlar.Manifest;
 /// place an ambiguity must never quietly pick the more permissive reading — a duplicate
 /// <c>mode:</c> in a merge-conflicted or tampered policy would otherwise silently arm the
 /// second value. DEPTH: at most 64 nested mappings/sequences are allowed, counted in the
-/// iterative event scan before a deserializer can exhaust the process stack.</para>
+/// iterative event scan before a deserializer can exhaust the process stack. KEPT REFUSALS:
+/// shapes an earlier parser refused stay refused; see <c>YamlGuard.KeptRefusals.cs</c>.</para>
 /// </summary>
 public static partial class YamlGuard
 {
@@ -77,6 +78,8 @@ public static partial class YamlGuard
             // key/value) from sequences; ExpectingKey tracks whether the next scalar in a
             // mapping is a key. Keys is the set of keys already seen in that mapping.
             var stack = new Stack<Frame>();
+            var nullKeys = new List<Mark>();
+            var needsTokenScan = false;
 
             while (parser.MoveNext())
             {
@@ -102,6 +105,12 @@ public static partial class YamlGuard
                         if (stack.Count > 0) stack.Pop();
                         break;
                     case Scalar scalar:
+                        needsTokenScan |= scalar.Style is ScalarStyle.Literal or ScalarStyle.Folded || !scalar.Anchor.IsEmpty;
+                        if (scalar is { IsKey: true, Style: ScalarStyle.Plain } && ReadsAsNull(scalar.Value))
+                        {
+                            nullKeys.Add(scalar.Start);
+                        }
+
                         if (stack.Count > 0 && stack.Peek() is { IsMapping: true } frame && frame.ExpectingKey)
                         {
                             if (!frame.Keys.Add(scalar.Value))
@@ -120,10 +129,23 @@ public static partial class YamlGuard
                         break;
                 }
             }
+
+            // Only now: the token scan costs more per level of nesting, and the depth is known to be bounded.
+            if ((needsTokenScan || nullKeys.Count > 0) && FindKeptRefusal(yaml, nullKeys) is { } kept)
+            {
+                reason = $"REJECTED: {documentName} could not be parsed: {kept}";
+                return false;
+            }
         }
         catch (YamlException)
         {
             return true;   // let the deserializer report the malformed-document error
+        }
+        catch (InvalidOperationException)
+        {
+            // The scanner throws this, not a YamlException, for flow text left of its block's indentation.
+            reason = $"REJECTED: {documentName} could not be parsed: text inside brackets is not indented far enough.";
+            return false;
         }
 
         return true;
