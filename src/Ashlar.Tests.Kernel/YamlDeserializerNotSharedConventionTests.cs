@@ -8,8 +8,8 @@ namespace Ashlar.Tests.Kernel;
 /// <summary>
 /// No static field in <c>Ashlar.Manifest</c> may hold a YamlDotNet type.
 ///
-/// <para>A YamlDotNet 13.7.1 deserializer caches per-type lookups in a plain <c>Dictionary</c> that it
-/// writes, unlocked, on the first parse of each type. Shared across threads, two cold first parses
+/// <para>A YamlDotNet 13.7.1 deserializer cached per-type lookups in a plain <c>Dictionary</c> that it
+/// wrote, unlocked, on the first parse of each type. Shared across threads, two cold first parses
 /// corrupt it, and the loader rejects a VALID policy or manifest as "could not be parsed". That is the
 /// intermittent red of <c>SelfExtendAdmissionBridgeTests</c>, <c>ManifestContractTests</c> and
 /// <c>ProjectVerifierTests</c> in the readiness gate, and a spurious fail-closed rejection in any
@@ -25,6 +25,9 @@ namespace Ashlar.Tests.Kernel;
 /// of 20 runs. Every caching shape needs a field, and every such field is found here, so this rule has no
 /// such gap. A per-parse deserializer costs nothing that matters: a document is parsed once per command
 /// or self-extend cycle.</para>
+///
+/// <para>Revisited when the pin moved to 18.1.2, whose cache is concurrent (since 16.1.0). The rule stays:
+/// it costs nothing, and the race test above can no longer go red by itself on this version.</para>
 /// </summary>
 public sealed class YamlDeserializerNotSharedConventionTests
 {
@@ -57,11 +60,10 @@ public sealed class YamlDeserializerNotSharedConventionTests
             .ToList();
 
         offenders.Should().BeEmpty(
-            "a YamlDotNet 13.7.1 deserializer, builder or object factory held in a static field is shared by "
-            + "every thread, and two concurrent first parses corrupt its type cache so a VALID document is "
-            + "rejected. Build a new one per parse, as PolicyLoader.NewDeserializer and "
-            + "ManifestLoader.NewDeserializer do. Upstream made the cache concurrent in YamlDotNet 16.1.0; "
-            + "if the pin moves past that, revisit this rule rather than suppressing it.");
+            "a YamlDotNet deserializer, builder or object factory held in a static field is shared by every "
+            + "thread. Before YamlDotNet 16.1.0 two concurrent first parses corrupted its type cache, so a VALID "
+            + "document was rejected. Build a new one per parse, as PolicyLoader.NewDeserializer and "
+            + "ManifestLoader.NewDeserializer do.");
     }
 
     /// <summary>The predicate must recognise every way a deserializer can be cached, or the rule above is

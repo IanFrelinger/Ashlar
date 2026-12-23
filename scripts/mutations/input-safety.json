@@ -51,6 +51,78 @@
       ]
     },
     {
+      "id": "yaml-kept-null-key-accepted",
+      "file": "src/Ashlar.Manifest/YamlGuard.cs",
+      "old": "ReadsAsNull(scalar.Value))",
+      "new": "ReadsAsNull(scalar.Value) && nullKeys.Count < 0)",
+      "project": "src/Ashlar.Tests.Kernel/Ashlar.Tests.Kernel.csproj",
+      "framework": "net8.0",
+      "filter": "FullyQualifiedName~YamlKeptRefusalTests",
+      "expected_failures": [
+        "A_null_key_that_no_colon_marks_is_refused_by_both_loaders"
+      ]
+    },
+    {
+      "id": "yaml-kept-null-key-overreach",
+      "file": "src/Ashlar.Manifest/YamlGuard.KeptRefusals.cs",
+      "old": "else if (flowLevel == 0) awaitingValue = nodeStart;",
+      "new": "",
+      "project": "src/Ashlar.Tests.Kernel/Ashlar.Tests.Kernel.csproj",
+      "framework": "net8.0",
+      "filter": "FullyQualifiedName~YamlKeptRefusalTests",
+      "expected_failures": [
+        "A_null_key_that_loaded_before_still_loads"
+      ]
+    },
+    {
+      "id": "yaml-kept-literal-blank-accepted",
+      "file": "src/Ashlar.Manifest/YamlGuard.KeptRefusals.cs",
+      "old": "? firstBlank > 1 && stated < firstBlank - 1",
+      "new": "? firstBlank > int.MaxValue",
+      "project": "src/Ashlar.Tests.Kernel/Ashlar.Tests.Kernel.csproj",
+      "framework": "net8.0",
+      "filter": "FullyQualifiedName~YamlKeptRefusalTests",
+      "expected_failures": [
+        "A_literal_that_starts_with_an_indented_blank_line_is_refused"
+      ]
+    },
+    {
+      "id": "yaml-kept-folded-blank-accepted",
+      "file": "src/Ashlar.Manifest/YamlGuard.KeptRefusals.cs",
+      "old": ": firstBlank >= 0 && widest > column;",
+      "new": ": firstBlank > int.MaxValue;",
+      "project": "src/Ashlar.Tests.Kernel/Ashlar.Tests.Kernel.csproj",
+      "framework": "net8.0",
+      "filter": "FullyQualifiedName~YamlKeptRefusalTests",
+      "expected_failures": [
+        "A_block_scalar_of_indented_blank_lines_only_is_refused"
+      ]
+    },
+    {
+      "id": "yaml-kept-anchored-value-accepted",
+      "file": "src/Ashlar.Manifest/YamlGuard.KeptRefusals.cs",
+      "old": "if (token is FlowMappingEnd && anchoredValue is { } at)",
+      "new": "if (token is FlowMappingEnd && flowLevel < 0 && anchoredValue is { } at)",
+      "project": "src/Ashlar.Tests.Kernel/Ashlar.Tests.Kernel.csproj",
+      "framework": "net8.0",
+      "filter": "FullyQualifiedName~YamlKeptRefusalTests",
+      "expected_failures": [
+        "An_anchored_last_value_of_a_flow_mapping_is_refused"
+      ]
+    },
+    {
+      "id": "yaml-kept-late-colon-overreach",
+      "file": "src/Ashlar.Manifest/YamlGuard.KeptRefusals.cs",
+      "old": "if (flowLevel > 0) awaitingValue = nodeStart;",
+      "new": "",
+      "project": "src/Ashlar.Tests.Kernel/Ashlar.Tests.Kernel.csproj",
+      "framework": "net8.0",
+      "filter": "FullyQualifiedName~YamlKeptRefusalTests",
+      "expected_failures": [
+        "A_null_key_that_loaded_before_still_loads"
+      ]
+    },
+    {
       "id": "runtime-lock-self-test-disabled",
       "file": "src/Ashlar.Manifest/Storage/FileLockSafety.cs",
       "old": "internal static void EnsureSupported() => _ = Verified.Value;",

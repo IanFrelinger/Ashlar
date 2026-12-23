@@ -46,7 +46,7 @@ public static class PolicyLoader
     /// <summary>
     /// A NEW deserializer for every parse. Never make this a shared static again.
     ///
-    /// <para>YamlDotNet 13.7.1 (Directory.Packages.props) is not safe to share across threads.
+    /// <para>YamlDotNet before 16.1.0 is not safe to share across threads (13.7.1 was pinned here).
     /// Each deserializer owns one <c>DefaultObjectFactory</c>, which caches every type's
     /// <c>[OnDeserializing]</c>/<c>[OnDeserialized]</c> lookup in a plain <c>Dictionary</c> and
     /// writes it, unlocked, the first time it meets that type. When this was one static, two
@@ -58,8 +58,8 @@ public static class PolicyLoader
     /// gate, and any process parsing two policies at once for the first time could hit it.</para>
     ///
     /// <para>Caching the <see cref="DeserializerBuilder"/> instead would NOT help: a builder hands
-    /// the same lazily created object factory to every <c>Build()</c>. Upstream made the cache
-    /// concurrent in YamlDotNet 16.1.0. A policy is parsed once per command or self-extend cycle, so a
+    /// the same lazily created object factory to every <c>Build()</c>. The version now pinned has
+    /// upstream's concurrent cache, but the rule stays. A policy is parsed once per command or self-extend cycle, so a
     /// fresh deserializer costs nothing that matters, and with nothing shared there is nothing to
     /// race on. <c>YamlDeserializerNotSharedConventionTests</c> fails if any static field in this
     /// assembly holds a YamlDotNet type, which covers every caching shape. The race itself is

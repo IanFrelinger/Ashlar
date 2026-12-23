@@ -17,6 +17,27 @@ the version on nuget.org, which is why it trails `VERSION` between releases rath
 
 ## [Unreleased]
 
+### Security — YamlDotNet 18.1.2
+
+- Update `YamlDotNet` from 13.7.1 to 18.1.2, the first version patched for GHSA-r5w3-c3gf-w53h
+  (CVE-2026-142212): a self-referencing mapping key could end the process in `YamlStream.Load`.
+  Ashlar's own loaders do not call `YamlStream`; only tests do. Restore now fails with NU1903 on
+  the old version.
+- Policies and manifests that were refused stay refused. On its own 18.1.2 would accept three shapes that
+  13.7.1 did not, so `YamlGuard` now refuses them for both loaders: a block scalar that starts with an
+  indented blank line (`|`, and `>` where a leading blank line is wider than the line after them); a
+  mapping key that reads as null without a `:` marking it as a key (`{? null : b}`, `{null}`,
+  `{a: "m", : }`); and an anchored last value in a flow mapping, where the anchor's name gets past the
+  existing anchor rule (`{a: &-x b}`). Spellings such as `{null: Secret}` still load.
+- A few unusual spellings used to load and are now refused. `{? null : b}` loaded when its `{` started a
+  line or a list item; it is now refused everywhere. The new parser itself refuses, under a manifest key
+  Ashlar ignores, an empty, `~` or `null` key in a flow-sequence pair (`x: [a, : b]`) and an explicit key
+  inside an explicit key (`? ? a`), and in either file a stray second `}` after an anchored value.
+- Text inside brackets that is indented less than its block is now a normal refusal. The parser throws a
+  different exception for it, which used to escape both loaders. The parser's own wording inside "could
+  not be parsed" refusals also changed.
+- `YamlParserCompatibilityTests` holds the pinned version to results recorded on 13.7.1.
+
 ### Fixed — untrusted text on the operator's terminal (#492)
 
 - `ashlar mesh lan` now prints each peer's name, fingerprint and address through the shared

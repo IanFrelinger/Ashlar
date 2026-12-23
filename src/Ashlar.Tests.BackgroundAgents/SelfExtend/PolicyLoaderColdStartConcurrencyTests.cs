@@ -31,8 +31,10 @@ namespace Ashlar.Tests.BackgroundAgents.SelfExtend;
 /// barrier. With a shared deserializer restored it failed nearly every run when measured, pinned
 /// to two cores included; with no shared state there is nothing to race on and it cannot fail.</para>
 ///
-/// <para><b>What this cannot see.</b> Only <see cref="PolicyLoader"/>. <c>ManifestLoader</c> keeps
-/// two static deserializers of the same kind and is not exercised here.</para>
+/// <para><b>What this cannot see.</b> Only <see cref="PolicyLoader"/>. <c>ManifestLoader</c> has
+/// deserializers of the same kind and is not exercised here. Nor, since the pin moved to
+/// YamlDotNet 18.1.2, a restored shared deserializer: the cache is concurrent from 16.1.0 on.
+/// <c>YamlDeserializerNotSharedConventionTests</c> is what catches that now.</para>
 /// </summary>
 public sealed class PolicyLoaderColdStartConcurrencyTests
 {

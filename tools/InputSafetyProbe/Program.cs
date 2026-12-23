@@ -14,6 +14,7 @@ internal static class Program
     public static async Task<int> Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "yaml") return YamlProbe.Run(args[1..]);
+        if (args.Length == 2 && args[0] == "yaml-stream") return YamlProbe.LoadSelfReferencingKey(args[1]);
         if (args.Length == 2 && args[0] == "raw-lock") return RawLock(args[1]);
         if (args.Length == 2 && args[0] == "decision-normalization") return await DecisionNormalizationAsync(args[1]);
         if (args.Length != 3) return 2;

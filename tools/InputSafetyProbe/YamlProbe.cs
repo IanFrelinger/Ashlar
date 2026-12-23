@@ -1,5 +1,7 @@
 using System.Text;
 using Ashlar.Manifest;
+using YamlDotNet.Core;
+using YamlDotNet.RepresentationModel;
 
 namespace Ashlar.InputSafetyProbe;
 
@@ -31,5 +33,28 @@ internal static class YamlProbe
         }
         Console.WriteLine($"accepted={accepted}; {reason}");
         return !accepted && reason.Contains("nesting depth", StringComparison.Ordinal) ? 23 : 0;
+    }
+
+    // The GHSA-r5w3-c3gf-w53h shape: hashing a key that contains itself. Loading it or refusing it
+    // are both fine; on YamlDotNet 13.7.1 the process died here with a stack overflow.
+    internal static int LoadSelfReferencingKey(string shape)
+    {
+        var yaml = shape switch
+        {
+            "sequence-key" => "? &a [*a]\n: value\n",
+            "mapping-key" => "? &a {k: *a}\n: value\n",
+            _ => null,
+        };
+        if (yaml is null) return 2;
+        try
+        {
+            new YamlStream().Load(new StringReader(yaml));
+            Console.WriteLine("survived: loaded");
+        }
+        catch (YamlException)
+        {
+            Console.WriteLine("survived: refused");
+        }
+        return 0;
     }
 }

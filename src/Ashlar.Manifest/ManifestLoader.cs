@@ -36,7 +36,7 @@ public static class ManifestLoader
 
     /// <summary>
     /// NEW deserializers for every parse, for the reason given on
-    /// <c>PolicyLoader.NewDeserializer</c>: a YamlDotNet 13.7.1 deserializer is not safe to share
+    /// <c>PolicyLoader.NewDeserializer</c>: a YamlDotNet 13.7.1 deserializer was not safe to share
     /// across threads during its first parses, and a shared one made this loader reject valid
     /// manifests as "could not be parsed" (seen in <c>ProjectVerifierTests</c>, run 34062198636).
     /// <c>YamlDeserializerNotSharedConventionTests</c> fails if any static field in this assembly
