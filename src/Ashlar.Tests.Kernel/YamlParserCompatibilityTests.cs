@@ -27,8 +27,10 @@ namespace Ashlar.Tests.Kernel;
 /// manifest loader ignores was accepted and is now refused.</item>
 /// <item>A literal block whose first line is blank but indented like its text was refused and now
 /// parses, as the YAML specification has it. The value starts with that blank line.</item>
-/// <item>An empty pair in a flow mapping after a quoted value or a nested collection
-/// (<c>{a: "m", : }</c>) was refused and now parses, as it already did after a plain value.</item>
+/// <item>Mapping keys that read as null were refused in some forms and now parse: <c>~</c> or <c>null</c>
+/// after <c>?</c> in a flow mapping (<c>{? null : b}</c>) or without a colon (<c>{null}</c>), and an empty pair
+/// right after a quoted value or a non-empty collection (<c>{a: "m", : }</c>). A policy that names an
+/// agent that way (<c>agents: {? null : Secret}</c>) is therefore accepted.</item>
 /// </list>
 /// <para>The rest is <see cref="YamlStream"/> only: it now loads empty nested keys and limits nesting.</para>
 ///
@@ -276,6 +278,18 @@ public sealed class YamlParserCompatibilityTests
             ["policy, empty pair after a quoted value"] = With(ValidPolicy, "  budget:\n    extensions: 3\n    window: 24h", "  budget: {extensions: 3, window: \"24h\", : }"),
             ["policy, empty pair after a quoted clearance"] = ValidPolicy + "clearances:\n  agents: {a: \"Secret\", : }\n",
             ["policy, empty pair after a plain clearance"] = ValidPolicy + "clearances:\n  agents: {a: Secret, : }\n",
+            ["empty pair after an empty sequence, under an ignored key"] = ValidManifest + "x: {a: [], : }\n",
+            ["null key without a colon, under an ignored key"] = ValidManifest + "x: {a: m, null}\n",
+            ["tilde key without a colon, under an ignored key"] = ValidManifest + "x: {~}\n",
+            ["explicit null key in a flow mapping, under an ignored key"] = ValidManifest + "x: {? null : b}\n",
+            ["explicit null key in a block mapping, under an ignored key"] = ValidManifest + "x:\n  ? null\n  : b\n",
+            ["explicit null key without a value, under an ignored key"] = ValidManifest + "x:\n  ? null\n",
+            ["policy, agent named null"] = ValidPolicy + "clearances:\n  agents: {null: Secret}\n",
+            ["policy, agent named null, explicit key"] = ValidPolicy + "clearances:\n  agents: {? null : Secret}\n",
+            ["policy, agent named tilde, explicit key"] = ValidPolicy + "clearances:\n  agents: {? ~ : Secret}\n",
+            ["policy, agent named null, explicit key in a block mapping"] = ValidPolicy + "clearances:\n  agents:\n    ? null\n    : Secret\n",
+            ["policy, agent named null, no clearance"] = ValidPolicy + "clearances:\n  agents: {a: Secret, null}\n",
+            ["policy, agent with an empty name, explicit key"] = ValidPolicy + "clearances:\n  agents: {? : Secret}\n",
             ["empty key in a block mapping, under an ignored key"] = ValidManifest + "x:\n  : b\n",
             ["flow key across lines"] = "[a\n]: b\n",
             ["flow key across lines, under an ignored key"] = ValidManifest + "x: {[a,\n  b]: c}\n",
